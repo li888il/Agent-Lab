@@ -20,14 +20,15 @@
 
 ```text
 Agent-Lab/
-├── agent.py           # 核心 Agent 类、路由与 LLM 交互
-├── tools.py           # 本地工具函数与注册表
-├── init_db.py         # SQLite 数据库初始化脚本
-├── app.py             # Streamlit Web 交互界面
-├── test_agent.py      # 核心逻辑单元测试（含 Mock）
-├── test_app.py        # Streamlit 网页端自动化测试
-├── requirements.txt   # 依赖清单
-└── .env.example       # 环境变量模板
+├── agent.py          # 核心 Agent 类、路由与 LLM 交互
+├── tools.py          # 本地工具函数与注册表
+├── server.py         # FastAPI 后端：/chat 流式、/stats 统计
+├── stream_utils.py   # 增量 UTF-8 解码（处理网络分块切断汉字）
+├── app.py            # Streamlit 前端（requests 消费后端流）
+├── init_db.py        # 数据库初始化
+├── test_agent.py / test_app.py / test_stream_utils.py
+└── ...
+
 ```
 
 ## 快速开始
@@ -50,7 +51,13 @@ DEEPSEEK_API_KEY=your_api_key_here
 
 ```bash
 python init_db.py
+# 终端 1：后端
+uvicorn server:app --reload --port 8000
+
+# 终端 2：前端
 streamlit run app.py
+
+
 ```
 
 4. 运行测试
