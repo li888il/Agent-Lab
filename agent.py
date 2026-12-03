@@ -64,6 +64,55 @@ class Agent:
         else:
             self.history[0] = {"role": "system", "content": self.system_prompt}
 
+    def reply_react(self, user_text):
+        self.history.append({"role": "user", "content": user_text})
+
+        for step in range(3):
+
+            # ① 调模型（stream=False）
+            resp = self.client.chat.completions.create(
+                model="deepseek-chat",
+                messages=self.history,
+                stream=False
+            )
+            text = resp.choices[0].message.content
+
+            # ② 解析：是不是工具调用
+            #    用 json.loads + data.get("tool")，解析失败就当普通回答
+            try:
+                data = json.loads(text)
+                tool_name = data.get("tool")
+
+            # ③ 不是工具 → 写进历史，yield text，return
+                if tool_name not in TOOLS:
+
+                    self.history.append({"role": "assistant", "content": text})
+                    yield text
+                    return
+                # ④ 是工具 → 用 TOOLS 白名单执行 → 把结果 append 成
+                #    {"role": "user", "content": f"[工具结果] {result}"}
+                #    → 继续下一轮
+
+                if tool_name in TOOLS:
+                    func = TOOLS[tool_name]
+                    args = {k: v for k, v in data.items() if k != "tool"}
+                try:
+                    result = func(**args)
+                except Exception as e:
+                    result = f"工具执行失败：{e}"
+
+                    self.history.append({"role": "user", "content":f"[工具结果] {result}"})
+                    continue
+
+
+            except json.JSONDecodeError:
+                self.history.append({"role": "assistant", "content": text})
+                yield text
+                return
+
+            # ⑤ 走完 3 轮还在调工具
+            yield "已达到最大步数（3），先基于现有信息回答。"
+
     def reply(self, user_text):
         # A. 用户消息入历史
         self.history.append({"role": "user", "content": user_text})
