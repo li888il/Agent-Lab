@@ -6,7 +6,7 @@ load_dotenv()  # 强行让网页环境也去读一下 .env 文件
 
 import streamlit as st
 
-import sqlite3
+#12.1删除前端连接数据库
 from pathlib import Path
 
 # 侧边栏清空按钮
@@ -19,12 +19,14 @@ if st.sidebar.button("清空对话记录"):
     st.rerun() # 强制刷新网页
 
 # 侧边栏数据库统计
-conn = sqlite3.connect(Path(__file__).parent / "grades.db")
-cursor = conn.cursor()
-cursor.execute("SELECT COUNT(*) FROM scores")
-count = cursor.fetchone()[0]
-conn.close()
+#改成从后端取
+try:
+    count = requests.get("http://127.0.0.1:8000/stats", timeout=5).json()["count"]
+except Exception:
+    count = "—"
+
 st.sidebar.write(f"当前成绩库记录数：**{count}** 条")
+
 # 设置网页标题
 st.title("AI Agent 控制台")
 

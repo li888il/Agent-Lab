@@ -5,7 +5,7 @@ from pathlib import Path
 import openai
 from dotenv import load_dotenv
 from openai import OpenAI
-
+from tools import TOOL_SCHEMAS
 from tools import TOOLS
 MAX_HISTORY = 10
 BASE_DIR = Path(__file__).resolve().parent
@@ -43,17 +43,9 @@ class Agent:
             base_url="https://api.deepseek.com"
         )
 
-
-        self.system_prompt = """
-你是一个智能助手。你有两个工具可以使用。
-如果用户要记笔记，输出 JSON: {"tool": "write_note", "filename": "xx.txt", "content": "xx"}
-如果用户要查成绩，输出 JSON: {"tool": "get_grades", "name": "xx", "subject": "xx"}
-如果用户要求清空/重置记忆，输出 JSON: {"tool": "clear_history"}
-如果是普通聊天，直接中文回答。
-注意：调工具必须严格输出 JSON，不要带 ```json 标记。
-"""
-
-
+        self.system_prompt = """你是一个智能助手。你可以查询成绩、记笔记、清空记忆。
+        需要时请调用工具；不需要时直接用中文回答。"""
+        #更改工具调用格式，不再强制要求json字典，改为官方默认
         # 读历史
         self.history = load_history()
 
@@ -112,6 +104,41 @@ class Agent:
 
             # ⑤ 走完 3 轮还在调工具
             yield "已达到最大步数（3），先基于现有信息回答。"
+
+    def reply_tools(self, user_text):
+        self.history.append({"role": "user", "content": user_text})
+
+        for step in range(3):
+            resp = self.client.chat.completions.create(
+                model="deepseek-chat",
+                messages=self.history,
+                tools=TOOL_SCHEMAS,
+            )
+            msg = resp.choices[0].message
+
+            # ① 模型不调工具 → 这就是最终答案，吐出去并结束
+            if not msg.tool_calls:
+                self.history.append(msg)
+                yield msg.content
+                return
+
+            # ② 模型要调工具 → 记账 + 执行，然后回到循环开头再问一次
+            self.history.append(msg)
+            for tc in msg.tool_calls:
+                func = TOOLS.get(tc.function.name)
+                if func is None:
+                    result = f"工具 {tc.function.name} 不存在"
+                else:
+                    args = json.loads(tc.function.arguments)
+                    result = func(**args)
+                self.history.append({
+                    "role": "tool",
+                    "tool_call_id": tc.id,
+                    "content": str(result),
+                })
+
+        # ③ 三轮都在调工具
+        yield "已达到最大步数（3）"
 
     def reply(self, user_text):
         # A. 用户消息入历史

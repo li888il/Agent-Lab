@@ -65,3 +65,21 @@ TOOLS = {
     "get_grades": get_grades,
     "clear_history": clear_history  # 新增的
 }
+
+TOOL_SCHEMAS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "get_grades",
+            "description": "查询某个学生的某科成绩",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "description": "学生姓名"},
+                    "subject": {"type": "string", "description": "科目，如 数学、英语"},
+                },
+                "required": ["name", "subject"],
+            },
+        },
+    },
+]

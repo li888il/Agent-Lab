@@ -1,8 +1,23 @@
 # 接续卡
 ## 当前主线
 v2.1 收尾：测试对齐 + 拆前端直连 grades.db
+## 常用命令
+uvicorn server:app --reload --port 8000
+streamlit run app.py
+
 ## 上次做到哪
 流式中文已跑通；正在把 decode_utf8_chunks 拆成独立文件并自己重写
 11/26：闭卷重写成功（5分钟）；pytest 2 passed；对照实验已验证会变红
 下一步：11/28 对齐 test_app.py
  app.py 里没有 status_code 检查（只有一处用到 res）。从来没检查过“这水管接出来的是不是错误信息”。
+11/27：test_app.py 假通过已解决；mock requests.post 覆盖聊天链路；对照实验确认会红
+11/30：/stats 打通（前端直连 sqlite3 已移除）；踩坑：conn.cursor 少括号 → 'builtin_function_or_method' object has no attribute 'execute'
+提问 → 模型决策 → 要不要调工具？
+   ├ 要 → 执行 → 结果塞回 → 回到决策
+   └ 不要 → 输出答案
+12/02 设计完成：ReAct = 模型决策 → 工具 → 结果(role=user) → 回决策
+退出：解析不出 tool_name；保险丝：for step in range(3)
+坑：工具执行要 try/except，白名单 in TOOLS 要保留
+12/03：reply_react() 跑通（非流式）。张三数学 → 模型看到 95 后自己组织答案；闲聊不误触发。
+踩坑：先执行后判断 → 工具跑两次 + 闲聊被吞；except 抓不住 JSONDecodeError
+下一步：① server.py 改调 reply_react ② 流式接回来（这轮牺牲了 stream）
