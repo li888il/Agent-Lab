@@ -24,3 +24,5 @@ streamlit run app.py
 12/06：reply_tools 跑通（官方 tools 协议，多轮循环，role=tool 回传）
 坑：①忘 append user ②无循环导致空输出 ③tc/result 泄漏到 for 外
 下一步：write_note 的 schema + 多工具串联测试（"记完笔记再查成绩"）
+12/06：v2.2 Layer2 完成。官方 tools 协议，多工具串联跑通，网页已接入
+下一步：Layer3 —— 流式 + 循环共存（stream=True 时 tool_calls 是分片的）

@@ -23,7 +23,8 @@ def read_root():
 @app.post("/chat")
 def chat(request: ChatRequest):
     # 直接返回流式生成器
-    return StreamingResponse(agent.reply(request.message), media_type="text/plain")
+
+    return StreamingResponse(agent.reply_tools(request.message), media_type="text/plain")
 
 BASE_DIR = Path(__file__).resolve().parent
 
