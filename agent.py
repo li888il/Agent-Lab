@@ -124,6 +124,8 @@ class Agent:
 
             # ② 模型要调工具 → 记账 + 执行，然后回到循环开头再问一次
             self.history.append(msg)
+            if msg.content:
+                yield msg.content
             for tc in msg.tool_calls:
                 func = TOOLS.get(tc.function.name)
                 if func is None:
