@@ -82,4 +82,28 @@ TOOL_SCHEMAS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "write_note",
+            "description": "把一段内容写成笔记文件，保存到本地 notes 目录",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "filename": {"type": "string", "description": "文件名，例如 考试安排.txt"},
+                    "content": {"type": "string", "description": "笔记正文内容"},
+                },
+                "required": ["filename", "content"],
+            },
+        },
+    },
+
 ]
+
+#TOOL_SCHEMAS
+#└─ [ 列表
+#     ├─ { type, function }
+#     │   └─ function: { name, description, parameters }
+#     │       └─ parameters: { type: "object", properties: {...}, required: [...] }
+#     └─ { 第二个工具，同结构 }
+#
