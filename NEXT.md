@@ -26,3 +26,7 @@ streamlit run app.py
 下一步：write_note 的 schema + 多工具串联测试（"记完笔记再查成绩"）
 12/06：v2.2 Layer2 完成。官方 tools 协议，多工具串联跑通，网页已接入
 下一步：Layer3 —— 流式 + 循环共存（stream=True 时 tool_calls 是分片的）
+12/07：reply_stream 命令行跑通（流式+循环共存，67 分正常输出）。
+卡点：网页端 ChunkedEncodingError: Response ended prematurely
+      → 下一步：看 uvicorn 终端 traceback，八成是 tool 剧本或 json.loads("")
+下一步：修网页端 + try/except 包住生成器

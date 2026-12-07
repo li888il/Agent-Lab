@@ -1,14 +1,1 @@
-[
-  {
-    "role": "system",
-    "content": "你是一个智能助手。你可以查询成绩、记笔记、清空记忆。\n        需要时请调用工具；不需要时直接用中文回答。"
-  },
-  {
-    "role": "user",
-    "content": "帮我记一下明天考数学，再查张三数学多少分"
-  },
-  {
-    "role": "assistant",
-    "content": "好的，我帮你处理这两件事。先记录笔记“明天考数学”，再查张三的数学成绩。\n\n<tool_call>add_note({\"content\": \"明天考数学\"})</tool_call>\n<tool_call>query_score({\"name\": \"张三\", \"subject\": \"数学\"})</tool_call>"
-  }
-]
+[]

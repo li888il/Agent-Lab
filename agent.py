@@ -142,6 +142,65 @@ class Agent:
         # ③ 三轮都在调工具
         yield "已达到最大步数（3）"
 
+    def reply_stream(self, user_text):
+        self.history.append({"role": "user", "content": user_text})
+
+        for step in range(3):
+            resp = self.client.chat.completions.create(
+                model="deepseek-chat",
+                messages=self.history,
+                tools=TOOL_SCHEMAS,
+                stream=True,  # ← 关键
+            )
+
+            acc = {}
+            collected = ""
+            for chunk in resp:
+                delta = chunk.choices[0].delta
+
+                if delta.content:
+                    collected+= delta.content
+                    yield delta.content  # 有字就吐
+
+                if delta.tool_calls:
+                    for tc in delta.tool_calls:
+                        slot = acc.setdefault(tc.index, {"id": None, "name": None, "arguments": ""})
+                        if tc.id:
+                            slot["id"] = tc.id
+                        if tc.function and tc.function.name:
+                            slot["name"] = tc.function.name
+                        if tc.function and tc.function.arguments:
+                            slot["arguments"] += tc.function.arguments
+
+            self.history.append({
+                "role": "assistant",
+                "content": collected or None,
+                "tool_calls": [
+                    {
+                        "id": s["id"],
+                        "type": "function",
+                        "function": {"name": s["name"], "arguments": s["arguments"]},
+                    }
+                    for s in acc.values()
+                ],
+            })
+
+            if not acc:
+                self.history.append({"role": "assistant", "content": collected})  # add
+                return
+
+
+
+            for idx, slot in acc.items():
+                func = TOOLS.get(slot["name"])
+                args = json.loads(slot["arguments"])
+                result = func(**args)
+                self.history.append({
+                    "role": "tool",
+                    "tool_call_id": slot["id"],
+                    "content": str(result),
+                })
+
     def reply(self, user_text):
         # A. 用户消息入历史
         self.history.append({"role": "user", "content": user_text})
