@@ -57,6 +57,7 @@ class Agent:
             self.history[0] = {"role": "system", "content": self.system_prompt}
 
     def reply_react(self, user_text):
+        global args, func
         self.history.append({"role": "user", "content": user_text})
 
         for step in range(3):
@@ -172,6 +173,12 @@ class Agent:
                         if tc.function and tc.function.arguments:
                             slot["arguments"] += tc.function.arguments
 
+
+
+            if not acc:
+                self.history.append({"role": "assistant", "content": collected})  # add
+                return
+
             self.history.append({
                 "role": "assistant",
                 "content": collected or None,
@@ -184,11 +191,6 @@ class Agent:
                     for s in acc.values()
                 ],
             })
-
-            if not acc:
-                self.history.append({"role": "assistant", "content": collected})  # add
-                return
-
 
 
             for idx, slot in acc.items():
