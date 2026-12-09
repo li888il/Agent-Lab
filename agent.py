@@ -10,9 +10,10 @@ from tools import TOOLS
 MAX_HISTORY = 10
 BASE_DIR = Path(__file__).resolve().parent
 
-
 load_dotenv()  # 自动去读同目录下的 .env 文件，把里面的变量塞进环境
 
+MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
+MAX_STEPS = int(os.environ.get("MAX_STEPS", "3"))
 
 # ================= 1. 本地工具函数 =================
 
@@ -56,99 +57,13 @@ class Agent:
         else:
             self.history[0] = {"role": "system", "content": self.system_prompt}
 
-    def reply_react(self, user_text):
-        global args, func
-        self.history.append({"role": "user", "content": user_text})
-
-        for step in range(3):
-
-            # ① 调模型（stream=False）
-            resp = self.client.chat.completions.create(
-                model="deepseek-chat",
-                messages=self.history,
-                stream=False
-            )
-            text = resp.choices[0].message.content
-
-            # ② 解析：是不是工具调用
-            #    用 json.loads + data.get("tool")，解析失败就当普通回答
-            try:
-                data = json.loads(text)
-                tool_name = data.get("tool")
-
-            # ③ 不是工具 → 写进历史，yield text，return
-                if tool_name not in TOOLS:
-
-                    self.history.append({"role": "assistant", "content": text})
-                    yield text
-                    return
-                # ④ 是工具 → 用 TOOLS 白名单执行 → 把结果 append 成
-                #    {"role": "user", "content": f"[工具结果] {result}"}
-                #    → 继续下一轮
-
-                if tool_name in TOOLS:
-                    func = TOOLS[tool_name]
-                    args = {k: v for k, v in data.items() if k != "tool"}
-                try:
-                    result = func(**args)
-                except Exception as e:
-                    result = f"工具执行失败：{e}"
-
-                    self.history.append({"role": "user", "content":f"[工具结果] {result}"})
-                    continue
-
-
-            except json.JSONDecodeError:
-                self.history.append({"role": "assistant", "content": text})
-                yield text
-                return
-
-            # ⑤ 走完 3 轮还在调工具
-            yield "已达到最大步数（3），先基于现有信息回答。"
-
-    def reply_tools(self, user_text):
-        self.history.append({"role": "user", "content": user_text})
-
-        for step in range(3):
-            resp = self.client.chat.completions.create(
-                model="deepseek-chat",
-                messages=self.history,
-                tools=TOOL_SCHEMAS,
-            )
-            msg = resp.choices[0].message
-
-            # ① 模型不调工具 → 这就是最终答案，吐出去并结束
-            if not msg.tool_calls:
-                self.history.append(msg)
-                yield msg.content
-                return
-
-            # ② 模型要调工具 → 记账 + 执行，然后回到循环开头再问一次
-            self.history.append(msg)
-            if msg.content:
-                yield msg.content
-            for tc in msg.tool_calls:
-                func = TOOLS.get(tc.function.name)
-                if func is None:
-                    result = f"工具 {tc.function.name} 不存在"
-                else:
-                    args = json.loads(tc.function.arguments)
-                    result = func(**args)
-                self.history.append({
-                    "role": "tool",
-                    "tool_call_id": tc.id,
-                    "content": str(result),
-                })
-
-        # ③ 三轮都在调工具
-        yield "已达到最大步数（3）"
 
     def reply_stream(self, user_text):
         self.history.append({"role": "user", "content": user_text})
 
-        for step in range(3):
+        for step in range(MAX_STEPS):
             resp = self.client.chat.completions.create(
-                model="deepseek-chat",
+                model=MODEL,
                 messages=self.history,
                 tools=TOOL_SCHEMAS,
                 stream=True,  # ← 关键
@@ -224,7 +139,7 @@ class Agent:
         # B. 调模型
         try:
             response = self.client.chat.completions.create(
-                model="deepseek-chat",
+                model=MODEL,
                 messages=messages_to_send,
                 stream=True
             )

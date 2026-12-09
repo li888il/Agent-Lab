@@ -30,3 +30,5 @@ streamlit run app.py
 卡点：网页端 ChunkedEncodingError: Response ended prematurely
       → 下一步：看 uvicorn 终端 traceback，八成是 tool 剧本或 json.loads("")
 下一步：修网页端 + try/except 包住生成器
+12/08：v2.2.0 完成。流式 + ReAct 循环 + 官方 tools，网页连测三次稳定。
+坑：if not acc 缺 return → 写出 tool_calls:[] → 下次请求 400（空列表≠没这个字段）
