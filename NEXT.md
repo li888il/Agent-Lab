@@ -32,3 +32,6 @@ streamlit run app.py
 下一步：修网页端 + try/except 包住生成器
 12/08：v2.2.0 完成。流式 + ReAct 循环 + 官方 tools，网页连测三次稳定。
 坑：if not acc 缺 return → 写出 tool_calls:[] → 下次请求 400（空列表≠没这个字段）
+12/09：删掉 reply/reply_react/reply_tools，只留 reply_stream；MODEL/MAX_STEPS 进 .env
+坑：①load_dotenv 必须在读 os.environ 之前 ②for 不能遍历 int，要 range(MAX_STEPS)
+下一步：会话隔离（agent 全局单例 + history.json 单文件 → 按 session 分文件）

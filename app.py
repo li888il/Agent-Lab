@@ -5,9 +5,11 @@ from dotenv import load_dotenv
 load_dotenv()  # 强行让网页环境也去读一下 .env 文件
 
 import streamlit as st
-
+import uuid
 #12.1删除前端连接数据库
 from pathlib import Path
+
+
 
 # 侧边栏清空按钮
 st.sidebar.title("控制面板")
@@ -61,6 +63,10 @@ if prompt := st.chat_input("请输入你的问题..."):
         response = st.write_stream(decode_utf8_chunks(res.iter_content(chunk_size=None)))
 
         # 把解码后的水管子交给网页
+    if "sid" not in st.session_state:
+        st.session_state.sid = uuid.uuid4().hex[:8]
+
+    payload = {"message": prompt, "session_id": st.session_state.sid}
 
     # 把 AI 完整回复存进网页的历史记录里
     st.session_state.messages.append({"role": "assistant", "content": response})

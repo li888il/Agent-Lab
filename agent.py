@@ -21,8 +21,7 @@ MAX_STEPS = int(os.environ.get("MAX_STEPS", "3"))
 
 
 # ================= 2. 历史记忆函数 =================
-def load_history():
-    history_path = BASE_DIR / "history.json"
+def load_history(history_path):
     if history_path.exists():
         try:
             with open(history_path, "r", encoding="utf-8") as f:
@@ -31,14 +30,17 @@ def load_history():
             return []
     return []
 
-def save_history(history):
-    history_path = BASE_DIR / "history.json"
+
+def save_history(history,history_path):
     with open(history_path, "w", encoding="utf-8") as f:
         json.dump(history, f, ensure_ascii=False, indent=2)
 
 # ================= 3. Agent 核心类 =================
 class Agent:
-    def __init__(self):
+    def __init__(self, session_id="default"):
+        self.session_id = session_id
+        self.history_path = BASE_DIR / f"history_{session_id}.json"
+
         self.client = OpenAI(
             api_key=os.environ.get('DEEPSEEK_API_KEY'),
             base_url="https://api.deepseek.com"
@@ -48,7 +50,7 @@ class Agent:
         需要时请调用工具；不需要时直接用中文回答。"""
         #更改工具调用格式，不再强制要求json字典，改为官方默认
         # 读历史
-        self.history = load_history()
+        self.history = load_history(self.history_path)  # 原来：load_history()
 
         # 关键修复：无论历史是否为空，都强制把 system 放到第一条
         # 防止旧 history.json 里残留旧 prompt，导致新 prompt 永远不生效
@@ -230,7 +232,7 @@ class Agent:
             final_answer = ai_reply
         # D. 回复入历史 + 落盘
         self.history.append({"role": "assistant", "content": final_answer})
-        save_history(self.history)
+        save_history(self.history, self.history_path)
         print(final_answer)
         if is_tool_call:
             # 如果是工具，前面没流式吐过，这里把工具执行结果吐给网页
