@@ -1,10 +1,11 @@
 import json
 from pathlib import Path
 import os
+from socket import fromfd
+
 import requests
 BASE_DIR = Path(__file__).resolve().parent#获得绝对路径
 import sqlite3
-
 #对tool进行分离，移动至当前文件夹
 
 #引入数据库，去除假字典MOCK_GRADES
@@ -55,7 +56,7 @@ def get_grades(name, subject):
         #防止第一行就报错了，电脑突然没权限了，或者路径乱码了，导致根本没连上数据库
 
 def clear_history():
-    history_path = BASE_DIR / "history.json"
+    history_path = BASE_DIR / f"history_{session_id}.json"
     with open(history_path, "w", encoding="utf-8") as f:
         json.dump([], f)
     return "历史记录已清空"

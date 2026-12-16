@@ -35,3 +35,10 @@ streamlit run app.py
 12/09：删掉 reply/reply_react/reply_tools，只留 reply_stream；MODEL/MAX_STEPS 进 .env
 坑：①load_dotenv 必须在读 os.environ 之前 ②for 不能遍历 int，要 range(MAX_STEPS)
 下一步：会话隔离（agent 全局单例 + history.json 单文件 → 按 session 分文件）
+12/10 wip：会话隔离
+已完成：Agent(session_id) + history_{sid}.json + server 按 id 取 Agent
+卡点：history 没落盘（怀疑 reply_stream 里没调 save_history）；app.py 还没传 session_id
+下次三件事：
+  1) Select-String -Path agent.py -Pattern "save_history"   ← 有没有调用点
+  2) reply_stream 两个出口都补 save_history(self.history, self.history_path)
+  3) app.py: st.session_state.sid = uuid4().hex[:8]，塞进 payload

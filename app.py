@@ -8,6 +8,8 @@ import streamlit as st
 import uuid
 #12.1删除前端连接数据库
 from pathlib import Path
+import uuid                                   # 顶部
+
 
 
 
@@ -17,8 +19,11 @@ if st.sidebar.button("清空对话记录"):
     st.session_state.messages = []
     # 调用工具清空本地文件
     from tools import clear_history
-    clear_history()
+    clear_history(st.session_state.get("sid","default"))
     st.rerun() # 强制刷新网页
+
+
+
 
 # 侧边栏数据库统计
 #改成从后端取
@@ -44,6 +49,7 @@ for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.write(msg["content"])
 
+
 # 接收用户输入
 if prompt := st.chat_input("请输入你的问题..."):
     # 1. 把用户的话存进网页历史并显示
@@ -51,9 +57,15 @@ if prompt := st.chat_input("请输入你的问题..."):
     with st.chat_message("user"):
         st.write(prompt)
 
+
+
     # 2. 调用你真正的 Agent
     with st.chat_message("assistant"):
-        payload = {"message": prompt}
+
+        if "sid" not in st.session_state:  # 每个浏览器会话一个 ID
+            st.session_state.sid = uuid.uuid4().hex[:8]
+
+        payload = {"message": prompt, "session_id": st.session_state.sid}
         res = requests.post("http://127.0.0.1:8000/chat", json=payload, stream=True)
 
 

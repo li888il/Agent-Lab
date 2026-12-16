@@ -94,6 +94,7 @@ class Agent:
 
             if not acc:
                 self.history.append({"role": "assistant", "content": collected})  # add
+                save_history(self.history, self.history_path)
                 return
 
             self.history.append({
